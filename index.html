@@ -196,10 +196,8 @@ main{padding:30px clamp(16px,3vw,40px) 48px;max-width:1240px;width:100%}
 .sheet .nt{font-size:12px;font-weight:700;margin:14px 0 4px}
 .sheet .note{border-left:3px solid var(--line);padding-left:10px;line-height:1.75;margin:0 0 16px;border-radius:0;font-size:14px}
 .sheet .memo{border-top:1px solid var(--line);margin:4px 0 16px;padding-top:10px}
-.sheet .memo summary{font-size:12px;font-weight:700;cursor:pointer;list-style:none;color:var(--mute)}
-.sheet .memo summary::-webkit-details-marker{display:none}
-.sheet .memo summary::after{content:' 펼치기'}.sheet .memo[open] summary::after{content:' 접기'}
-.sheet .memo p{white-space:pre-wrap;line-height:1.75;font-size:14px;margin:8px 0 0}
+.sheet .memo .nt{margin:0 0 6px}
+.sheet .memo p:not(.nt){white-space:pre-wrap;line-height:1.75;font-size:14px;margin:0}
 .sheet .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .x{float:right;width:40px;height:40px;border-radius:20px;border:0;background:var(--bg)}
 @media(max-width:599px){.veil{align-items:flex-end;padding:0}.sheet{grid-template-columns:minmax(0,1fr);border-radius:20px 20px 0 0;max-height:88vh}.sheet .cv{width:96px}}
@@ -430,7 +428,7 @@ function openSheet(id){
  }
  const stLine=it.status==='stop'?`<p style="margin:0 0 10px;font-size:14px"><b>${it.cur} / ${it.total}${unit(it)}</b>에서 멈춤${it.reason?` · <span style="color:var(--mute)">“${esc(it.reason)}”</span>`:''}</p>`:'';
  document.getElementById('sheet').innerHTML=`<div class="cv">${cover(it,it.status==='stop')}</div><div><button class="x" data-close aria-label="닫기">✕</button><p class="sub" style="margin:0 0 4px">${[KL[it.kind],it.where].filter(Boolean).map(esc).join(' · ')}${stTag(it)}</p><h2>${esc(it.title)}</h2><p class="sub">${esc(it.by)} ${starTxt(it.rating)}</p>
- ${dates}${stLine}${it.line?`<p class="line"><span class="hl">${esc(it.line)}</span></p>`:''}${it.note?`<p class="nt">${it.kind==='book'?'기억하고 싶은 문장':'인상 깊은 장면·대사'}</p><p class="note">${esc(it.note)}</p>`:''}${it.memo?`<details class="memo"><summary>메모</summary><p>${esc(it.memo)}</p></details>`:''}
+ ${dates}${stLine}${it.line?`<p class="line"><span class="hl">${esc(it.line)}</span></p>`:''}${it.note?`<p class="nt">${it.kind==='book'?'기억하고 싶은 문장':'인상 깊은 장면·대사'}</p><p class="note">${esc(it.note)}</p>`:''}${it.memo?`<div class="memo"><p class="nt">메모</p><p>${esc(it.memo)}</p></div>`:''}
  <div class="acts" id="acts">${it.status==='stop'?`<button class="small-btn" data-resume="${it.id}">${it.kind==='book'?'다시 읽기':'다시 보기'}</button>`:''}<button class="small-btn ghost" data-edit="${it.id}">고치기</button><button class="small-btn ghost" data-del="${it.id}" style="color:var(--danger)">지우기</button></div></div>`;
  document.getElementById('veil').classList.add('on');
  document.querySelector('#sheet .x').focus();
