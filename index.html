@@ -195,6 +195,11 @@ main{padding:30px clamp(16px,3vw,40px) 48px;max-width:1240px;width:100%}
 .sheet .line{font-size:19px;font-weight:600;line-height:1.7;margin:14px 0}
 .sheet .nt{font-size:12px;font-weight:700;margin:14px 0 4px}
 .sheet .note{border-left:3px solid var(--line);padding-left:10px;line-height:1.75;margin:0 0 16px;border-radius:0;font-size:14px}
+.sheet .memo{border-top:1px solid var(--line);margin:4px 0 16px;padding-top:10px}
+.sheet .memo summary{font-size:12px;font-weight:700;cursor:pointer;list-style:none;color:var(--mute)}
+.sheet .memo summary::-webkit-details-marker{display:none}
+.sheet .memo summary::after{content:' 펼치기'}.sheet .memo[open] summary::after{content:' 접기'}
+.sheet .memo p{white-space:pre-wrap;line-height:1.75;font-size:14px;margin:8px 0 0}
 .sheet .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .x{float:right;width:40px;height:40px;border-radius:20px;border:0;background:var(--bg)}
 @media(max-width:599px){.veil{align-items:flex-end;padding:0}.sheet{grid-template-columns:minmax(0,1fr);border-radius:20px 20px 0 0;max-height:88vh}.sheet .cv{width:96px}}
@@ -356,7 +361,7 @@ function vStats(){
 
 const ST={movie:[['done','봤어요'],['re','다시 봤어요'],['wish','보고 싶어요']],drama:[['doing','보는 중'],['done','다 봤어요'],['stop','중단'],['wish','보고 싶어요']],book:[['doing','읽는 중'],['done','다 읽었어요'],['stop','중단'],['wish','읽고 싶어요']]};
 const WH={movie:['극장','넷플릭스','티빙','쿠팡플레이','TV'],drama:['넷플릭스','티빙','디즈니+','쿠팡플레이','TV'],book:['종이책','전자책','오디오북','빌린 책']};
-const newDraft=(o={})=>Object.assign({kind:'movie',title:'',by:'',c:COL[Math.floor(Math.random()*COL.length)],status:'done',rewatch:false,start:TODAY,end:TODAY,rating:0,where:'',line:'',note:'',cur:'',total:'',reason:'',auto:false},o);
+const newDraft=(o={})=>Object.assign({kind:'movie',title:'',by:'',c:COL[Math.floor(Math.random()*COL.length)],status:'done',rewatch:false,start:TODAY,end:TODAY,rating:0,where:'',line:'',note:'',memo:'',cur:'',total:'',reason:'',auto:false},o);
 const star=(n,r)=>`<button type="button" data-star="${n}" aria-label="${n}점"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="${r>=n?'#E8A317':r>=n-.5?'url(#half)':'#DEDBD4'}"/></svg></button>`;
 function resHTML(A){
  const q=A.q.trim(),res=A.res||[];
@@ -404,6 +409,7 @@ function vAdd(){
  ${D.status==='done'?`<div class="field">별점<div class="stars">${[1,2,3,4,5].map(n=>star(n,D.rating)).join('')}<span style="font-size:20px;font-weight:700;margin-left:6px">${D.rating?D.rating.toFixed(1):''}</span></div><span class="hint">같은 별을 한 번 더 누르면 반 개가 빠져요.</span></div>
  <label class="field">한줄평<input id="ln" value="${esc(D.line)}" placeholder="한 문장으로 남겨 보세요" maxlength="80"><span class="hint">한줄평에는 형광펜이 칠해져요.</span></label>`:''}
  ${['done','doing','stop'].includes(D.status)?`<label class="field">${bk?'기억하고 싶은 문장':'인상 깊은 장면·대사'}<textarea id="nt" placeholder="${bk?'밑줄 그은 문장과 쪽수를 적어 두세요':'몇 화의 어떤 장면이었는지 적어 두세요'}">${esc(D.note)}</textarea></label>`:''}
+ <label class="field">메모<textarea id="mm" style="height:140px" placeholder="떠오른 생각, 궁금했던 점을 자유롭게 적어 두세요">${esc(D.memo)}</textarea><span class="hint">메모는 목록·카드·문장 모음에 나오지 않고, 이 기록을 눌러 들어갔을 때만 보여요.</span></label>
  <button class="save" type="submit">${A.edit?'고친 내용 저장':'저장하기'}</button></form></div>`;
 }
 
@@ -424,7 +430,7 @@ function openSheet(id){
  }
  const stLine=it.status==='stop'?`<p style="margin:0 0 10px;font-size:14px"><b>${it.cur} / ${it.total}${unit(it)}</b>에서 멈춤${it.reason?` · <span style="color:var(--mute)">“${esc(it.reason)}”</span>`:''}</p>`:'';
  document.getElementById('sheet').innerHTML=`<div class="cv">${cover(it,it.status==='stop')}</div><div><button class="x" data-close aria-label="닫기">✕</button><p class="sub" style="margin:0 0 4px">${[KL[it.kind],it.where].filter(Boolean).map(esc).join(' · ')}${stTag(it)}</p><h2>${esc(it.title)}</h2><p class="sub">${esc(it.by)} ${starTxt(it.rating)}</p>
- ${dates}${stLine}${it.line?`<p class="line"><span class="hl">${esc(it.line)}</span></p>`:''}${it.note?`<p class="nt">${it.kind==='book'?'기억하고 싶은 문장':'인상 깊은 장면·대사'}</p><p class="note">${esc(it.note)}</p>`:''}
+ ${dates}${stLine}${it.line?`<p class="line"><span class="hl">${esc(it.line)}</span></p>`:''}${it.note?`<p class="nt">${it.kind==='book'?'기억하고 싶은 문장':'인상 깊은 장면·대사'}</p><p class="note">${esc(it.note)}</p>`:''}${it.memo?`<details class="memo"><summary>메모</summary><p>${esc(it.memo)}</p></details>`:''}
  <div class="acts" id="acts">${it.status==='stop'?`<button class="small-btn" data-resume="${it.id}">${it.kind==='book'?'다시 읽기':'다시 보기'}</button>`:''}<button class="small-btn ghost" data-edit="${it.id}">고치기</button><button class="small-btn ghost" data-del="${it.id}" style="color:var(--danger)">지우기</button></div></div>`;
  document.getElementById('veil').classList.add('on');
  document.querySelector('#sheet .x').focus();
@@ -441,7 +447,7 @@ document.getElementById('toastUndo').onclick=()=>{if(undo){undo();undo=null;stor
 
 function readForm(){
  const D=U.add.d,g=id=>document.getElementById(id);
- [['ti','title'],['sd','start'],['ed','end'],['cu','cur'],['to','total'],['ln','line'],['nt','note'],['rs','reason']].forEach(([i,k])=>{if(g(i))D[k]=g(i).value});
+ [['ti','title'],['sd','start'],['ed','end'],['cu','cur'],['to','total'],['ln','line'],['nt','note'],['mm','memo'],['rs','reason']].forEach(([i,k])=>{if(g(i))D[k]=g(i).value});
 }
 const editOf=it=>({step:'form',edit:it.id,d:newDraft(Object.assign({},it,{end:it.end||TODAY,cur:it.cur??'',total:it.total??''}))});
 
@@ -496,6 +502,7 @@ document.addEventListener('submit',e=>{
   if(D.kind!=='movie'&&['done','stop'].includes(D.status)&&(!D.end||D.end<D.start)){g('dtErr').textContent='끝낸 날은 시작한 날과 같거나 뒤여야 해요.';return}}
  if(['doing','stop'].includes(D.status)&&D.kind!=='movie'){const c=+D.cur,tl=+D.total;if(!(tl>0)||c<0||c>tl){g('pgErr').textContent=`전체 ${D.kind==='book'?'쪽수':'화수'}를 적고, 지금까지는 그보다 작거나 같게 적어 주세요.`;return}}
  const it={id:A.edit||Date.now(),kind:D.kind,title:D.title.trim(),by:D.by||'',c:D.c,img:D.img||'',thumb:D.thumb||'',status:D.status,rewatch:D.rewatch,where:D.status==='wish'?'':D.where};
+ const mm=(D.memo||'').trim();if(mm)it.memo=mm;
  if(D.status!=='wish'){it.start=D.start;it.note=(D.note||'').trim();it.end=D.kind==='movie'?D.start:D.status==='doing'?undefined:D.end}
  if(D.status==='done'){it.rating=D.rating||0;it.line=(D.line||'').trim()}
  if(['doing','stop'].includes(D.status)&&D.kind!=='movie'){it.cur=+D.cur;it.total=+D.total}
