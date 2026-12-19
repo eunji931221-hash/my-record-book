@@ -16,6 +16,7 @@
    COLOUR/TYPE: 미색 바탕, 흰 카드, 영화·드라마 빨강, 책 초록, 멈춤 회색 / IBM Plex Sans KR
    LAYOUT: PC 왼쪽 메뉴+본문, 휴대폰 한 줄 쌓기+아래 메뉴. */
 :root{color-scheme:light dark;--bg:light-dark(#F5F4F0,#141414);--card:light-dark(#FFFFFF,#1F1F1F);--ink:light-dark(#18181B,#ECECEA);--mute:light-dark(#5F5F66,#A5A5AC);--line:light-dark(#E4E2DC,#2E2E2E);--soft:light-dark(#E9E7E1,#2A2A2A);--hl:light-dark(#F6E072,#7A6812);--mv:#C23E22;--bk:#2F6F5E;--mvt:light-dark(#F3D4CD,#4A2219);--mvtx:light-dark(#9C2F18,#F3B7A8);--bkt:light-dark(#D3E6DF,#183A31);--bktx:light-dark(#245748,#A9D6C7);--stop:light-dark(#CFCDC6,#45443F);--stoptx:light-dark(#3A3A38,#DCDAD3);--star:light-dark(#B07A00,#E6B54A);--danger:light-dark(#B3261E,#F2938C)}
+:root{--rb0:light-dark(#F0E3C4,#3D3115);--rt0:light-dark(#6B4F10,#EAD39A);--rs0:#B07A00;--rb1:light-dark(#D3E6DF,#183A31);--rt1:light-dark(#245748,#A9D6C7);--rs1:#2F6F5E;--rb2:light-dark(#E1DAF0,#2E2747);--rt2:light-dark(#4A3C86,#C9BFEA);--rs2:#5B4B8A;--rb3:light-dark(#D4E3F2,#1B2F44);--rt3:light-dark(#24496F,#AFCBE8);--rs3:#2C5D7C;--rb4:light-dark(#E3E8C6,#30351A);--rt4:light-dark(#55601C,#D3DBA6);--rs4:#6B7F3A;--rb5:light-dark(#CCE3EA,#173840);--rt5:light-dark(#1E5868,#A6D3DF);--rs5:#2C6E80}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
@@ -102,6 +103,7 @@ main{padding:30px clamp(16px,3vw,40px) 48px;max-width:1240px;width:100%}
 .star{color:var(--star);font-weight:600}
 .doing{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:16px}
 .doing .card{display:flex;gap:12px;align-items:center;padding:11px}
+.doing .dc{display:flex;gap:12px;align-items:center;flex:1;min-width:0;border:0;background:none;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;font:inherit}
 .doing .cover{width:44px;flex:none;padding:4px}.doing .cover b{font-size:10px}.doing .cover i{display:none}
 .rec{display:flex;gap:12px;padding:11px 0;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left}
 .rec:last-child{border-bottom:0}
@@ -250,6 +252,10 @@ const cover=(it,dim)=>{const src=it.img||it.thumb;return `<div class="cover${src
 const starTxt=r=>r?`<span class="star">★ ${(+r).toFixed(1)}</span>`:'';
 const byId=id=>S.items.find(i=>i.id===id);
 const rEnd=it=>it.status==='doing'?TODAY:(it.end||it.start);
+const RC=6;let RCM={};
+function rcolors(){RCM={};const bs=S.items.filter(i=>i.kind==='book'&&i.status!=='wish'&&i.start).sort((a,b)=>a.start.localeCompare(b.start)||a.id-b.id),seen=[];bs.forEach(b=>{const e=rEnd(b),used=new Set(seen.filter(x=>rEnd(x)>=b.start&&x.start<=e).map(x=>RCM[x.id]));let c=0;while(c<RC&&used.has(c))c++;RCM[b.id]=c%RC;seen.push(b)})}
+const rc=it=>RCM[it.id]??0;
+const doingStyle=it=>isV(it.kind)?'background:var(--mvt);color:var(--mvtx)':`background:var(--rb${rc(it)});color:var(--rt${rc(it)})`;
 const span=it=>it.kind==='movie'?md(it.start):it.status==='doing'?`${md(it.start)}부터 · ${diff(it.start,TODAY)+1}일째`:`${md(it.start)} ~ ${md(it.end)} · ${diff(it.start,it.end)+1}일`;
 
 const VIEWS=[['calendar','달력','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['library','서재','<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15.5-3.5 1z"/>'],['quotes','기억하고 싶은 문장','<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13 7l4 4"/>'],['stats','통계','<path d="M5 20V10M12 20V4M19 20v-7"/>']];
@@ -263,7 +269,7 @@ function navs(v){
 const seg=(name,cur,opts)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-${name}="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
 
 function stTag(it){
- if(it.status==='doing')return `<span class="tagx" style="background:${isV(it.kind)?'var(--mvt);color:var(--mvtx)':'var(--bkt);color:var(--bktx)'}">${ing(it)}</span>`;
+ if(it.status==='doing')return `<span class="tagx" style="${doingStyle(it)}">${ing(it)}</span>`;
  if(it.status==='stop')return `<span class="tagx" style="background:var(--stop);color:var(--stoptx)">멈춤</span>`;
  return '';
 }
@@ -273,11 +279,11 @@ function recRow(it,extra){
 }
 function doingCard(it){
  const p=Math.min(100,Math.round(it.cur/it.total*100));
- return `<div class="card">${cover(it)}<div style="flex:1"><div class="sub" style="margin:0">${ing(it)} · ${md(it.start)}부터 · ${diff(it.start,TODAY)+1}일째</div><div style="font-size:15px;font-weight:700">${esc(it.title)}</div><div class="bar"><span style="width:${p}%;background:${isV(it.kind)?'var(--mv)':'var(--bk)'}"></span></div><div class="sub">${it.cur} / ${it.total}${unit(it)}${it.kind==='book'?` · ${p}%`:''}</div></div><button class="small-btn" data-step="${it.id}">${it.kind==='book'?'+10쪽':'+1화'}</button></div>`;
+ return `<div class="card"><button class="dc" data-open="${it.id}">${cover(it)}<div style="flex:1;min-width:0"><div class="sub" style="margin:0">${ing(it)} · ${md(it.start)}부터 · ${diff(it.start,TODAY)+1}일째</div><div style="font-size:15px;font-weight:700">${esc(it.title)}</div><div class="bar"><span style="width:${p}%;background:${isV(it.kind)?'var(--mv)':`var(--rs${rc(it)})`}"></span></div><div class="sub">${it.cur} / ${it.total}${unit(it)}${it.kind==='book'?` · ${p}%`:''}</div></div></button><button class="small-btn" data-step="${it.id}">${it.kind==='book'?'+10쪽':'+1화'}</button></div>`;
 }
 function barStyle(it){
  if(it.status==='stop')return 'background:var(--stop);color:var(--stoptx)';
- if(it.status==='doing')return isV(it.kind)?'background:var(--mvt);color:var(--mvtx)':'background:var(--bkt);color:var(--bktx)';
+ if(it.status==='doing')return doingStyle(it);
  return `background:${isV(it.kind)?'var(--mv)':'var(--bk)'};color:#fff`;
 }
 
@@ -310,7 +316,7 @@ function vCalendar(){
  ${doing.length?`<div class="doing">${doing.map(doingCard).join('')}</div>`:''}
  <div class="grid2"><section class="card"><div class="cal-top"><button class="navbtn" data-mon="-1" aria-label="이전 달">‹</button><h2>${y}년 ${m+1}월</h2><button class="navbtn" data-mon="1" aria-label="다음 달">›</button></div>
  <div class="wkh"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>${weeks}
- <div class="legend"><span><i style="background:var(--mv)"></i>영화·드라마</span><span><i style="background:var(--bk)"></i>책</span><span><i style="background:var(--mvt)"></i><i style="background:var(--bkt)"></i>진행 중</span><span><i style="background:var(--stop)"></i>멈춤</span></div>
+ <div class="legend"><span><i style="background:var(--mv)"></i>영화·드라마</span><span><i style="background:var(--bk)"></i>다 읽은 책</span><span><i style="background:var(--mvt)"></i>${[...new Set(doing.filter(i=>i.kind==='book').map(rc))].map(c=>`<i style="background:var(--rb${c})"></i>`).join('')||'<i style="background:var(--rb0)"></i>'}진행 중 (책은 권마다 다른 색)</span><span><i style="background:var(--stop)"></i>멈춤</span></div>
  <div class="daylist">${sel?`<h2>${mdw(sel)}</h2>${selList.length?selList.map(i=>recRow(i,`<span class="tagx" style="background:var(--soft)">${what(i,sel)}</span>`)).join(''):`<p class="empty">이날은 기록이 없어요. <button class="linkbtn" data-go="add" data-date="${sel}">이날로 기록하기</button></p>`}`:`<p class="empty" style="padding:0">띠를 누르면 기록이, 날짜 칸을 누르면 그날 보던 것이 나와요.</p>`}</div></section>
  <section class="card"><h2>최근 끝낸 기록</h2>${recent.length?recent.map(i=>recRow(i)).join(''):'<p class="empty">아직 끝낸 기록이 없어요.</p>'}<a href="#library" class="linkbtn" style="display:inline-block;margin-top:4px">서재에서 전체 보기</a></section></div>`;
 }
@@ -412,6 +418,7 @@ function vAdd(){
 }
 
 function render(){
+ rcolors();
  let v=(location.hash||'#calendar').slice(1);
  if(!['calendar','library','quotes','stats','add'].includes(v))v='calendar';
  if(v!=='add')U.add=null;
