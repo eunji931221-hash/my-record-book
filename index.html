@@ -242,6 +242,7 @@ const U={filter:'all',y:now.getFullYear(),m:now.getMonth(),sel:null,lib:'all',q:
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isV=k=>k==='movie'||k==='drama';
+const mMulti=it=>it.kind==='movie'&&it.end&&it.start&&it.end!==it.start;
 const KL={movie:'영화',drama:'드라마',book:'책'};
 const pass=(it,f)=>f==='all'||(f==='mv'?isV(it.kind):it.kind==='book');
 const unit=it=>it.kind==='book'?'쪽':'화';
@@ -256,7 +257,7 @@ const RC=6;let RCM={};
 function rcolors(){RCM={};const bs=S.items.filter(i=>i.kind==='book'&&i.status!=='wish'&&i.start).sort((a,b)=>a.start.localeCompare(b.start)||a.id-b.id),seen=[];bs.forEach(b=>{const e=rEnd(b),used=new Set(seen.filter(x=>rEnd(x)>=b.start&&x.start<=e).map(x=>RCM[x.id]));let c=0;while(c<RC&&used.has(c))c++;RCM[b.id]=c%RC;seen.push(b)})}
 const rc=it=>RCM[it.id]??0;
 const doingStyle=it=>isV(it.kind)?'background:var(--mvt);color:var(--mvtx)':`background:var(--rb${rc(it)});color:var(--rt${rc(it)})`;
-const span=it=>it.kind==='movie'?md(it.start):it.status==='doing'?`${md(it.start)}부터 · ${diff(it.start,TODAY)+1}일째`:`${md(it.start)} ~ ${md(it.end)} · ${diff(it.start,it.end)+1}일`;
+const span=it=>it.kind==='movie'&&!mMulti(it)?md(it.start):it.status==='doing'?`${md(it.start)}부터 · ${diff(it.start,TODAY)+1}일째`:`${md(it.start)} ~ ${md(it.end)} · ${diff(it.start,it.end)+1}일`;
 
 const VIEWS=[['calendar','달력','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['library','서재','<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15.5-3.5 1z"/>'],['quotes','기억하고 싶은 문장','<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13 7l4 4"/>'],['stats','통계','<path d="M5 20V10M12 20V4M19 20v-7"/>']];
 function navs(v){
@@ -328,12 +329,12 @@ function vLibrary(){
  list.sort((a,b)=>(rEnd(b)||'').localeCompare(rEnd(a)||''));
  const c=s=>S.items.filter(i=>i.status===s).length;
  const nv=S.items.filter(i=>isV(i.kind)&&i.status==='done').length,nb=S.items.filter(i=>i.kind==='book'&&i.status==='done').length;
- const card=i=>{const sub=i.status==='doing'?`${i.cur}/${i.total}${unit(i)}`:i.status==='stop'?`${i.cur}${unit(i)}에서 멈춤`:i.status==='wish'?'보고 싶어요':md(i.end);
+ const card=i=>{const sub=i.status==='doing'?`${i.cur}/${i.total}${unit(i)}`:i.status==='stop'?(i.kind==='movie'?'멈춤':`${i.cur}${unit(i)}에서 멈춤`):i.status==='wish'?'보고 싶어요':md(i.end);
   return `<button class="book" data-open="${i.id}">${cover(i,i.status==='stop')}<div class="nm">${esc(i.title)}</div><div class="meta"><span>${sub}</span>${starTxt(i.rating)}</div></button>`};
  return `<div class="head"><div><p class="sub" style="margin:0">영화·드라마 ${nv}개 · 책 ${nb}권 · 멈춤 ${c('stop')}개</p><h1>나의 서재</h1></div></div>
  <div class="tools"><label class="search"><svg class="ico" viewBox="0 0 24 24" style="color:var(--mute);width:18px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sr">서재에서 찾기</span><input id="libq" value="${esc(U.q)}" placeholder="제목, 감독, 작가로 찾기"></label>
  <div class="pills">${[['all','전체'],['mv','영화·드라마'],['bk','책'],['stop',`중단 ${c('stop')}`],['wish','보고 싶어요']].map(([v,l])=>`<button class="pill" data-lib="${v}" aria-pressed="${U.lib===v}">${l}</button>`).join('')}</div></div>
- ${!list.length?`<p class="empty">찾는 기록이 없어요. <button class="linkbtn" data-go="add">새로 기록하기</button></p>`:U.lib==='stop'?`<section class="card" style="padding:4px 16px">${list.map(i=>`<div class="stoprow" style="display:flex;align-items:center;gap:10px">${recRow(i).replace('class="rec"','class="rec" style="border:0;flex:1"')}<button class="small-btn ghost" data-resume="${i.id}">${i.kind==='book'?'다시 읽기':'다시 보기'}</button></div>`).join('')}</section>`:`<div class="shelf">${list.map(card).join('')}</div>`}`;
+ ${!list.length?`<p class="empty">찾는 기록이 없어요. <button class="linkbtn" data-go="add">새로 기록하기</button></p>`:U.lib==='stop'?`<section class="card" style="padding:4px 16px">${list.map(i=>`<div class="stoprow" style="display:flex;align-items:center;gap:10px">${recRow(i).replace('class="rec"','class="rec" style="border:0;flex:1"')}${i.kind==='movie'?'':`<button class="small-btn ghost" data-resume="${i.id}">${i.kind==='book'?'다시 읽기':'다시 보기'}</button>`}</div>`).join('')}</section>`:`<div class="shelf">${list.map(card).join('')}</div>`}`;
 }
 
 function vQuotes(){
@@ -363,7 +364,7 @@ function vStats(){
  <h2 style="margin-top:18px">별점 높은 기록</h2>${best.map(i=>recRow(i)).join('')}</section></div>`;
 }
 
-const ST={movie:[['done','봤어요'],['re','다시 봤어요'],['wish','보고 싶어요']],drama:[['doing','보는 중'],['done','다 봤어요'],['stop','중단'],['wish','보고 싶어요']],book:[['doing','읽는 중'],['done','다 읽었어요'],['stop','중단'],['wish','읽고 싶어요']]};
+const ST={movie:[['done','봤어요'],['re','다시 봤어요'],['stop','중단'],['wish','보고 싶어요']],drama:[['doing','보는 중'],['done','다 봤어요'],['stop','중단'],['wish','보고 싶어요']],book:[['doing','읽는 중'],['done','다 읽었어요'],['stop','중단'],['wish','읽고 싶어요']]};
 const WH={movie:['극장','넷플릭스','티빙','쿠팡플레이','TV'],drama:['넷플릭스','티빙','디즈니+','쿠팡플레이','TV'],book:['종이책','전자책','오디오북','빌린 책']};
 const newDraft=(o={})=>Object.assign({kind:'movie',title:'',by:'',c:COL[Math.floor(Math.random()*COL.length)],status:'done',rewatch:false,start:TODAY,end:TODAY,rating:0,where:'',line:'',note:'',memo:'',cur:'',total:'',reason:'',auto:false},o);
 const star=(n,r)=>`<button type="button" data-star="${n}" aria-label="${n}점"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="${r>=n?'#E8A317':r>=n-.5?'url(#half)':'#DEDBD4'}"/></svg></button>`;
@@ -399,7 +400,8 @@ function vAdd(){
   <div id="ares">${resHTML(A)}</div></div>`;
  }
  const D=A.d,stv=D.status==='done'&&D.rewatch?'re':D.status,bk=D.kind==='book';
- const dateF=D.status==='wish'?'':D.kind==='movie'?`<label class="field">본 날<input id="sd" type="date" value="${esc(D.start)}"></label>`:
+ const mulBtn=`<div style="margin:-4px 0 14px"><button type="button" class="pill" data-multi aria-pressed="${!!D.multi}">${D.multi?'✓ ':''}여러 날 나눠 봤어요</button></div>`;
+ const dateF=D.status==='wish'?'':D.kind==='movie'?(D.multi?`<div class="three"><label class="field">시작한 날<input id="sd" type="date" value="${esc(D.start)}"></label><label class="field">${D.status==='stop'?'멈춘 날':'끝낸 날'}<input id="ed" type="date" value="${esc(D.end)}"></label></div><span class="err" id="dtErr"></span>${mulBtn}`:`<label class="field">${D.status==='stop'?'멈춘 날':'본 날'}<input id="sd" type="date" value="${esc(D.start)}"></label>${mulBtn}`):
   `<div class="three"><label class="field">시작한 날<input id="sd" type="date" value="${esc(D.start)}"></label>${D.status==='doing'?`<div class="field">오늘까지<span style="height:46px;display:flex;align-items:center;font-weight:400" class="hint">${D.start?diff(D.start,TODAY)+1+'일째':''}</span></div>`:`<label class="field">${D.status==='stop'?'멈춘 날':'끝낸 날'}<input id="ed" type="date" value="${esc(D.end)}"></label>`}</div><span class="err" id="dtErr"></span>`;
  const prog=['doing','stop'].includes(D.status)&&D.kind!=='movie'?`<label class="field">${D.status==='stop'?'어디까지':''}${bk?' 읽은 쪽 / 전체 쪽':' 본 화 / 전체 화'}<span style="display:flex;gap:6px;align-items:center"><input id="cu" type="number" min="0" value="${esc(D.cur)}" style="width:50%"><span>/</span><input id="to" type="number" min="1" value="${esc(D.total)}" style="width:50%"></span><span class="err" id="pgErr"></span></label>`:'';
  return `<div class="add"><div class="head"><div><h1>${A.edit?'기록 고치기':'기록하기'}</h1></div>${A.edit?'':'<button class="linkbtn" data-back>다른 작품 찾기</button>'}</div>
@@ -430,13 +432,13 @@ function openSheet(id){
  const it=byId(id);if(!it)return;
  let dates='';
  if(it.status!=='wish'){
-  if(it.kind==='movie')dates=`<div class="dates" style="grid-template-columns:minmax(0,1fr)"><div><small>본 날</small>${mdw(it.start)}</div></div>`;
+  if(it.kind==='movie'&&!mMulti(it))dates=`<div class="dates" style="grid-template-columns:minmax(0,1fr)"><div><small>${it.status==='stop'?'멈춘 날':'본 날'}</small>${mdw(it.start)}</div></div>`;
   else dates=`<div class="dates"><div><small>시작한 날</small>${mdw(it.start)}</div><div><small>${it.status==='doing'?'지금':it.status==='stop'?'멈춘 날':'끝낸 날'}</small>${it.status==='doing'?`${it.cur} / ${it.total}${unit(it)}`:mdw(it.end)}</div><div><small>${it.status==='doing'?'오늘까지':'걸린 날'}</small>${diff(it.start,rEnd(it))+1}일${it.status==='doing'?'째':''}</div></div>`;
  }
- const stLine=it.status==='stop'?`<p style="margin:0 0 10px;font-size:14px"><b>${it.cur} / ${it.total}${unit(it)}</b>에서 멈춤${it.reason?` · <span style="color:var(--mute)">“${esc(it.reason)}”</span>`:''}</p>`:'';
+ const stLine=it.status==='stop'?`<p style="margin:0 0 10px;font-size:14px">${it.kind==='movie'?'<b>보다 멈춤</b>':`<b>${it.cur} / ${it.total}${unit(it)}</b>에서 멈춤`}${it.reason?` · <span style="color:var(--mute)">“${esc(it.reason)}”</span>`:''}</p>`:'';
  document.getElementById('sheet').innerHTML=`<div class="cv">${cover(it,it.status==='stop')}</div><div><button class="x" data-close aria-label="닫기">✕</button><p class="sub" style="margin:0 0 4px">${[KL[it.kind],it.where].filter(Boolean).map(esc).join(' · ')}${stTag(it)}</p><h2>${esc(it.title)}</h2><p class="sub">${esc(it.by)} ${starTxt(it.rating)}</p>
  ${dates}${stLine}${it.line?`<p class="line"><span class="hl">${esc(it.line)}</span></p>`:''}${it.note?`<p class="nt">${it.kind==='book'?'기억하고 싶은 문장':'인상 깊은 장면·대사'}</p><p class="note">${esc(it.note)}</p>`:''}${it.memo?`<div class="memo"><p class="nt">메모</p><p>${esc(it.memo)}</p></div>`:''}
- <div class="acts" id="acts">${it.status==='stop'?`<button class="small-btn" data-resume="${it.id}">${it.kind==='book'?'다시 읽기':'다시 보기'}</button>`:''}<button class="small-btn ghost" data-edit="${it.id}">고치기</button><button class="small-btn ghost" data-del="${it.id}" style="color:var(--danger)">지우기</button></div></div>`;
+ <div class="acts" id="acts">${it.status==='stop'&&it.kind!=='movie'?`<button class="small-btn" data-resume="${it.id}">${it.kind==='book'?'다시 읽기':'다시 보기'}</button>`:''}<button class="small-btn ghost" data-edit="${it.id}">고치기</button><button class="small-btn ghost" data-del="${it.id}" style="color:var(--danger)">지우기</button></div></div>`;
  document.getElementById('veil').classList.add('on');
  document.querySelector('#sheet .x').focus();
 }
@@ -454,7 +456,7 @@ function readForm(){
  const D=U.add.d,g=id=>document.getElementById(id);
  [['ti','title'],['sd','start'],['ed','end'],['cu','cur'],['to','total'],['ln','line'],['nt','note'],['mm','memo'],['rs','reason']].forEach(([i,k])=>{if(g(i))D[k]=g(i).value});
 }
-const editOf=it=>({step:'form',edit:it.id,d:newDraft(Object.assign({},it,{end:it.end||TODAY,cur:it.cur??'',total:it.total??''}))});
+const editOf=it=>({step:'form',edit:it.id,d:newDraft(Object.assign({},it,{end:it.end||TODAY,cur:it.cur??'',total:it.total??'',multi:mMulti(it)}))});
 
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
@@ -484,6 +486,7 @@ document.addEventListener('click',e=>{
  if(!A.d)return;readForm();const D=A.d;
  if(d.dkind){D.kind=d.dkind;if(!ST[D.kind].some(([v])=>v===D.status))D.status='done';if(D.kind!=='movie')D.rewatch=false;D.where='';render();return}
  if(d.st){const ns=d.st==='re'?'done':d.st;if(ns!==D.status&&ns!=='doing')D.end=TODAY;D.rewatch=d.st==='re';D.status=ns;render();return}
+ if(d.multi!==undefined){D.multi=!D.multi;if(D.multi&&(!D.end||D.end<=D.start)){D.end=D.start||TODAY;const x=pd(D.end);x.setDate(x.getDate()-1);D.start=ds(x)}render();return}
  if(d.wh){D.where=D.where===d.wh?'':d.wh;render();return}
  if(d.star){const n=+d.star;D.rating=D.rating===n?n-.5:n;render();return}
 });
@@ -504,11 +507,11 @@ document.addEventListener('submit',e=>{
  const A=U.add,D=A.d,g=id=>document.getElementById(id);
  if(!D.title.trim()){g('tiErr').textContent='제목을 적어 주세요.';g('ti').focus();return}
  if(D.status!=='wish'){if(!D.start)D.start=TODAY;
-  if(D.kind!=='movie'&&['done','stop'].includes(D.status)&&(!D.end||D.end<D.start)){g('dtErr').textContent='끝낸 날은 시작한 날과 같거나 뒤여야 해요.';return}}
+  if((D.kind!=='movie'||D.multi)&&['done','stop'].includes(D.status)&&(!D.end||D.end<D.start)){g('dtErr').textContent='끝낸 날은 시작한 날과 같거나 뒤여야 해요.';return}}
  if(['doing','stop'].includes(D.status)&&D.kind!=='movie'){const c=+D.cur,tl=+D.total;if(!(tl>0)||c<0||c>tl){g('pgErr').textContent=`전체 ${D.kind==='book'?'쪽수':'화수'}를 적고, 지금까지는 그보다 작거나 같게 적어 주세요.`;return}}
  const it={id:A.edit||Date.now(),kind:D.kind,title:D.title.trim(),by:D.by||'',c:D.c,img:D.img||'',thumb:D.thumb||'',status:D.status,rewatch:D.rewatch,where:D.status==='wish'?'':D.where};
  const mm=(D.memo||'').trim();if(mm)it.memo=mm;
- if(D.status!=='wish'){it.start=D.start;it.note=(D.note||'').trim();it.end=D.kind==='movie'?D.start:D.status==='doing'?undefined:D.end}
+ if(D.status!=='wish'){it.start=D.start;it.note=(D.note||'').trim();it.end=D.kind==='movie'?(D.multi?D.end:D.start):D.status==='doing'?undefined:D.end}
  if(D.status==='done'){it.rating=D.rating||0;it.line=(D.line||'').trim()}
  if(['doing','stop'].includes(D.status)&&D.kind!=='movie'){it.cur=+D.cur;it.total=+D.total}
  if(D.status==='stop')it.reason=(D.reason||'').trim();
